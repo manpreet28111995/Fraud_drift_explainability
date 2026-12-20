@@ -158,6 +158,9 @@ python main.py --skip-experiments
 ```
 
 Outputs:
+- `drift_detector_signals.csv` — per-window KS, RBF-MMD, and ADWIN signals.
+- `drift_detector_summary.csv` — first detector alarms alongside the AUC-drop
+  onset window.
 - `outputs/tables/results_seed_<n>.parquet` — one seed's full results (saved
   incrementally, so a long run can be inspected/resumed manually mid-flight).
 - `outputs/tables/results_all_seeds.{parquet,csv}` — combined table, one row
@@ -354,6 +357,26 @@ in the real data is a genuine early regime change or an artifact of using
 the very first 14 days as the reference point.
 
 ## 9. Extending
+
+### KS, RBF-MMD, and ADWIN comparison
+
+Run the detector-only analysis without retraining models or recomputing
+explanations:
+
+    python scripts/run_drift_detector_comparison.py --verbose
+
+The script reads the IEEE-CIS ZIP archive and saved run-level CSV. KS tests
+each numeric feature and applies Benjamini-Hochberg adjustment across all
+feature/window tests. RBF-MMD uses 250 sampled rows per side, baseline
+median/IQR scaling, a fixed baseline-derived kernel bandwidth, and 1,999
+permutations; its window-level permutation p-values are adjusted across
+windows. ADWIN (delta=0.002) monitors a chronological stream of
+per-transaction mean absolute baseline-scaled numeric deviations. These
+settings are exposed as command-line arguments. The detector inputs and
+decision rules differ, so first-alarm timings are descriptive comparisons,
+not a shared statistical test. Results are written to
+outputs/tables/drift_detector_signals.csv and
+outputs/tables/drift_detector_summary.csv.
 
 - Add a model family: implement `train_model`/`evaluate_model` variants and
   thread a `model_family` argument through `experiment_runner.py`.
